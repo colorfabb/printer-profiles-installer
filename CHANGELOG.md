@@ -6,6 +6,14 @@ The format is based on *Keep a Changelog*, and this project follows *Semantic Ve
 
 ## [Unreleased]
 
+## [1.6.26] - 2026-08-12
+### Fixed
+- Splash screen no longer blocks the installer window on slow machines; PyInstaller splash is now closed synchronously instead of via a deferred QTimer.
+- Welcome page now shows a **Cancel** button so the installer can always be closed, even before the disclaimer checkbox is accepted.
+- Disabled "Get started" button now shows a tooltip explaining the checkbox requirement.
+- Fixed a brief race window that allowed a double-click to trigger two concurrent install runs when transitioning from step 3 to step 4.
+- Fixed a typo (`componse`) in `make_yellow_icon` that left a stray variable in every icon build loop.
+
 ## [1.6.25] - 2026-04-24
 ### Fixed
 - GitHub Releases now publish the Linux native binary alongside the Linux AppImage and checksum files.

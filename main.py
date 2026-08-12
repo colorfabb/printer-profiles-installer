@@ -65,7 +65,7 @@ except Exception:
     QColor = object
 
 APP_DISPLAY_NAME = "colorFabb Filament Installer"
-VERSION = "1.6.25"
+VERSION = "1.6.26"
 
 DISCLAIMER_TEXT = """colorFabb Profile Installer – Disclaimer / Important Information (Free Tool)
 
@@ -546,7 +546,7 @@ def make_yellow_icon(pm: QPixmap) -> QIcon:
 
     icon = QIcon()
     for s in (16, 24, 32, 48, 64, 128, 256):
-        icon.addPixmap(componse := compose(s))
+        icon.addPixmap(compose(s))
     return icon
 
 # ========= LOGGING =========
@@ -1224,11 +1224,21 @@ if GUI_ENABLED:
         def update_nav(self):
             self.apply_theme()
             idx = self.stack.currentIndex()
-            # Back navigation makes sense only within the wizard, not after completion.
-            self.btn_back.setEnabled(0 < idx < 5)
+            if idx == 0:
+                self.btn_back.setText("Cancel")
+                self.btn_back.setEnabled(True)
+            else:
+                self.btn_back.setText("\u2190 Back")
+                # Back navigation makes sense only within the wizard, not after completion.
+                self.btn_back.setEnabled(0 < idx < 5)
             if idx == 0:
                 self.btn_next.setText("Get started")
-                self.btn_next.setEnabled(self.pg_welcome.accepted())
+                accepted = self.pg_welcome.accepted()
+                self.btn_next.setEnabled(accepted)
+                self.btn_next.setToolTip(
+                    "" if accepted
+                    else "Please accept the disclaimer by checking the box below to continue"
+                )
             elif idx == 1:
                 self.btn_next.setText("Next →")
                 self.btn_next.setEnabled(len(self.pg_slicers.selected_slicers()) > 0)
@@ -1247,7 +1257,11 @@ if GUI_ENABLED:
 
         def on_back(self):
             i = self.stack.currentIndex()
-            if i > 0: self.stack.setCurrentIndex(i - 1)
+            if i == 0:
+                self.close()
+                return
+            if i > 0:
+                self.stack.setCurrentIndex(i - 1)
             self.update_nav()
 
         def on_next(self):
@@ -1263,7 +1277,11 @@ if GUI_ENABLED:
             elif i == 3:
                 self.prepare_copy_and_delete_plans()
                 self.stack.setCurrentIndex(4)
-                self.update_nav()
+                # Disable navigation immediately so a slow processEvents() cannot
+                # allow a double-click to trigger a second install run.
+                self.btn_back.setEnabled(False)
+                self.btn_next.setEnabled(False)
+                self.btn_next.setText("Installing\u2026")
                 QApplication.processEvents()
                 self.install_selected()
                 return
@@ -1701,9 +1719,12 @@ def main():
 
     w = InstallerWindow()
     w.show()
+    # Close the PyInstaller splash synchronously so it never blocks the window.
+    # pyi_splash.close() is safe to call before app.exec(); it signals the
+    # bootloader process directly and does not require the Qt event loop.
     try:
-        if pyi_splash and pyi_splash.is_alive():
-            QTimer.singleShot(0, pyi_splash.close)
+        if pyi_splash and getattr(pyi_splash, 'is_alive', lambda: False)():
+            pyi_splash.close()
     except Exception:
         pass
     sys.exit(app.exec())
