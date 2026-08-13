@@ -18,7 +18,7 @@ GUI_ENABLED = True
 try:
     from PySide6.QtCore import Qt, QThread, Signal, QSize, QTimer
     from PySide6.QtWidgets import (
-        QApplication, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
+        QApplication, QSplashScreen, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
         QListWidget, QListWidgetItem, QProgressBar, QStackedWidget, QCheckBox,
         QMessageBox, QFileDialog, QLineEdit, QDialog, QTextEdit, QDialogButtonBox
     )
@@ -43,6 +43,7 @@ except Exception:
     QSize = _QtStub
     QThread = object
     QApplication = object
+    QSplashScreen = object
     QWidget = object
     QVBoxLayout = object
     QHBoxLayout = object
@@ -65,7 +66,7 @@ except Exception:
     QColor = object
 
 APP_DISPLAY_NAME = "colorFabb Filament Installer"
-VERSION = "1.6.26"
+VERSION = "1.6.27"
 
 DISCLAIMER_TEXT = """colorFabb Profile Installer – Disclaimer / Important Information (Free Tool)
 
@@ -523,6 +524,18 @@ def find_logo() -> Path | None:
         if p.exists():
             candidates.append(p)
     return candidates[0] if candidates else None
+
+def _make_splash_pixmap(logo_pm: QPixmap) -> QPixmap:
+    """Yellow splash screen with the colorFabb logo centered."""
+    W, H = 480, 240
+    canvas = QPixmap(W, H)
+    canvas.fill(QColor("#FFC400"))
+    painter = QPainter(canvas)
+    margin = 40
+    scaled = logo_pm.scaled(W - 2 * margin, H - 2 * margin, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    painter.drawPixmap((W - scaled.width()) // 2, (H - scaled.height()) // 2, scaled)
+    painter.end()
+    return canvas
 
 def make_yellow_icon(pm: QPixmap) -> QIcon:
     """
@@ -1632,33 +1645,12 @@ def main():
     setup_logging()
     args = parse_args()
 
-    # Splash support is Windows-only in the PyInstaller spec. Keep the runtime
-    # import dynamic so Linux builds do not activate PyInstaller's splash hook.
-    pyi_splash = None  # type: ignore
-    if sys.platform.startswith("win"):
-        try:
-            import importlib
-
-            pyi_splash = importlib.import_module("pyi_splash")
-            if getattr(pyi_splash, 'is_alive', lambda: False)():
-                try:
-                    pyi_splash.update_text("Loading installer...")
-                except Exception:
-                    pass
-        except Exception:
-            pyi_splash = None  # type: ignore
-
     base = Path(args.base) if args.base else appdata_base()
     TEMP_ROOT.mkdir(parents=True, exist_ok=True)
 
     if args.uninstall:
         deleted, total = uninstall_installed_files(dry_run=args.dry_run)
         logging.info(f"Uninstall complete: deleted {deleted}/{total}")
-        try:
-            if pyi_splash and pyi_splash.is_alive():
-                pyi_splash.close()
-        except Exception:
-            pass
         return
 
     if args.check_download:
@@ -1671,11 +1663,6 @@ def main():
                     QMessageBox.information(None, APP_DISPLAY_NAME, "Download check OK. Profiles ZIP downloaded and validated.")
                 except Exception:
                     pass
-            try:
-                if pyi_splash and pyi_splash.is_alive():
-                    pyi_splash.close()
-            except Exception:
-                pass
             return
         except Exception as e:
             logging.error(f"Download check failed: {e}")
@@ -1693,11 +1680,6 @@ def main():
             selected = ["PrusaSlicer","OrcaSlicer","BambuStudio","SnapmakerOrca","AnyCubicSlicer","QIDIStudio"]
         logging.info(f"Silent mode: slicers={selected}; base={base}")
         headless_install(selected_slicers=selected, base=base)
-        try:
-            if pyi_splash and pyi_splash.is_alive():
-                pyi_splash.close()
-        except Exception:
-            pass
         return
 
     if not GUI_ENABLED:
@@ -1705,27 +1687,26 @@ def main():
         sys.exit(1)
 
     app = QApplication(sys.argv)
-    # Close the splash before heavy widget construction so it is gone before the window appears.
-    try:
-        if pyi_splash and getattr(pyi_splash, 'is_alive', lambda: False)():
-            pyi_splash.close()
-            pyi_splash = None
-    except Exception:
-        pass
-    app.setStyleSheet(WELCOME_QSS)  # start geel
-    # Zet geel icoon (taskbar duidelijk)
+    app.setStyleSheet(WELCOME_QSS)
+
+    # Qt splash screen — shown while InstallerWindow initialises; closed reliably via finish().
+    splash = None
     lp = find_logo()
     if lp:
         try:
             pm = QPixmap(str(lp))
             if not pm.isNull():
-                icon = make_yellow_icon(pm)
-                app.setWindowIcon(icon)
+                app.setWindowIcon(make_yellow_icon(pm))
+                splash = QSplashScreen(_make_splash_pixmap(pm), Qt.WindowStaysOnTopHint)
+                splash.show()
+                app.processEvents()
         except Exception:
             pass
 
     w = InstallerWindow()
     w.show()
+    if splash:
+        splash.finish(w)  # waits until w is painted, then closes — works on all PCs
     sys.exit(app.exec())
 
 if __name__ == "__main__":
