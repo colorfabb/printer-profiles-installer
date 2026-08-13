@@ -322,7 +322,7 @@ if IS_WINDOWS and _splash_image is not None:
         str(_splash_image),
         binaries=a.binaries,
         datas=a.datas,
-        # Do NOT enable text support; otherwise the bootloader shows extraction filenames.
+        always_on_top=False,  # installer window must never be blocked by the splash
     )
 
 pyz = PYZ(a.pure)

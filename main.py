@@ -1705,6 +1705,13 @@ def main():
         sys.exit(1)
 
     app = QApplication(sys.argv)
+    # Close the splash before heavy widget construction so it is gone before the window appears.
+    try:
+        if pyi_splash and getattr(pyi_splash, 'is_alive', lambda: False)():
+            pyi_splash.close()
+            pyi_splash = None
+    except Exception:
+        pass
     app.setStyleSheet(WELCOME_QSS)  # start geel
     # Zet geel icoon (taskbar duidelijk)
     lp = find_logo()
@@ -1719,14 +1726,6 @@ def main():
 
     w = InstallerWindow()
     w.show()
-    # Close the PyInstaller splash synchronously so it never blocks the window.
-    # pyi_splash.close() is safe to call before app.exec(); it signals the
-    # bootloader process directly and does not require the Qt event loop.
-    try:
-        if pyi_splash and getattr(pyi_splash, 'is_alive', lambda: False)():
-            pyi_splash.close()
-    except Exception:
-        pass
     sys.exit(app.exec())
 
 if __name__ == "__main__":
