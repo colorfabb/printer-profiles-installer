@@ -132,6 +132,8 @@ $sha -match $local
 ### Important limitation
 
 - You must build the macOS `.app` on a macOS machine (local Mac or a CI runner like GitHub Actions `macos-*`).
+- Use a universal2 Python from python.org. If `.venv` was created with a single-architecture Python, remove and recreate that environment with the universal2 interpreter first.
+- The macOS build targets both Intel (`x86_64`) and Apple Silicon (`arm64`). The release workflow checks both architectures and runs a startup smoke test on each native runner. Test the GUI on both Mac types before release.
 
 ### Build the .app
 

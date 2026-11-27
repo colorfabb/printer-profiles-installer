@@ -11,6 +11,11 @@ python3 -m venv .venv
 # shellcheck disable=SC1091
 source .venv/bin/activate
 
+lipo -verify_arch x86_64 arm64 "$(python -c 'import sys; print(sys.executable)')" || {
+  echo "ERROR: A universal2 Python is required. Install a macOS universal2 Python from python.org and recreate .venv." >&2
+  exit 1
+}
+
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 
@@ -25,6 +30,8 @@ if [[ -z "${APP_PATH}" ]]; then
 fi
 
 echo "Built: ${APP_PATH}"
+APP_VERSION="$(python ./_version_probe.py)"
+lipo -verify_arch x86_64 arm64 "${APP_PATH}/Contents/MacOS/colorFabbInstaller_v${APP_VERSION}"
 
 echo "\nTo create a DMG:" 
 cat <<'EOF'

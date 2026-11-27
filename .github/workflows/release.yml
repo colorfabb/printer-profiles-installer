@@ -97,15 +97,23 @@ jobs:
             dist/*.sha256.txt
 
   build-macos:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
+      - name: Set up universal Python
+        shell: bash
+        run: |
+          set -euo pipefail
+          PYTHON_PKG="$RUNNER_TEMP/python-3.13.17-macos11.pkg"
+          curl --fail --location --retry 3 \
+            "https://www.python.org/ftp/python/3.13.17/python-3.13.17-macos11.pkg" \
+            --output "$PYTHON_PKG"
+          echo "3053592af66128269efab37fe7851a4894920b27c442aeec99ce4d34d17c07e3  $PYTHON_PKG" | shasum -a 256 -c -
+          sudo installer -pkg "$PYTHON_PKG" -target /
+          /Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13 -m venv "$RUNNER_TEMP/colorfabb-python"
+          echo "$RUNNER_TEMP/colorfabb-python/bin" >> "$GITHUB_PATH"
 
       - name: Install dependencies
         run: |
@@ -116,6 +124,8 @@ jobs:
         run: |
           rm -rf dist build
           python -m PyInstaller --noconfirm --clean "./colorFabb Filament Installer.spec"
+          APP_VERSION="$(python ./_version_probe.py)"
+          lipo -verify_arch x86_64 arm64 "dist/colorFabbInstaller_v${APP_VERSION}.app/Contents/MacOS/colorFabbInstaller_v${APP_VERSION}"
 
       - name: Create DMG + SHA256
         shell: bash
@@ -167,6 +177,42 @@ jobs:
             dist/*.dmg
             dist/*.dmg.sha256.txt
 
+  verify-macos:
+    needs: build-macos
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-dist
+          path: macos-dist
+
+      - name: Verify universal DMG on native architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          cd macos-dist
+          shasum -a 256 -c colorFabbInstaller.dmg.sha256.txt
+          mkdir -p "$RUNNER_TEMP/installer-volume"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/installer-volume" colorFabbInstaller.dmg
+          trap 'hdiutil detach "$RUNNER_TEMP/installer-volume"' EXIT
+          APP_VERSION="$(python3 ../_version_probe.py)"
+          APP_EXECUTABLE="$RUNNER_TEMP/installer-volume/colorFabbInstaller_v${APP_VERSION}.app/Contents/MacOS/colorFabbInstaller_v${APP_VERSION}"
+          lipo -verify_arch x86_64 arm64 "$APP_EXECUTABLE"
+          "$APP_EXECUTABLE" --help
+
   build-linux:
     runs-on: ubuntu-latest
     steps:
@@ -198,6 +244,7 @@ jobs:
     needs:
       - build-windows
       - build-macos
+      - verify-macos
       - build-linux
     steps:
       - name: Checkout
