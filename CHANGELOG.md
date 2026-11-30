@@ -6,6 +6,10 @@ The format is based on *Keep a Changelog*, and this project follows *Semantic Ve
 
 ## [Unreleased]
 
+## [1.6.28] - 2026-11-30
+### Fixed
+- macOS installer now includes both Intel and Apple Silicon architectures.
+
 ## [1.6.27] - 2026-08-13
 ### Fixed
 - Loading/splash screen now uses `QSplashScreen` instead of the PyInstaller Tcl/Tk splash, which caused the splash to remain visible or not close at all on many PCs.

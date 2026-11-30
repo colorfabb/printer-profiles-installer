@@ -37,7 +37,7 @@ On Ubuntu/Linux, AppImage or native slicer installs use the standard `~/.config/
 1. Download the latest installer from **GitHub Releases**.
 	- Versioned file: `colorFabbInstaller_vX.Y.Z.exe`
 	- Stable (direct link to latest): `colorFabbInstaller.exe`
-	- macOS: `colorFabbInstaller.dmg` (v1.6.27 is Apple Silicon only; later universal builds also support Intel)
+	- macOS: `colorFabbInstaller.dmg` (v1.6.28 and later support Intel and Apple Silicon; v1.6.27 is Apple Silicon only)
 	- Ubuntu/Linux AppImage: `colorFabbInstaller-x86_64.AppImage`
 	- Ubuntu/Linux native binary: `colorFabbInstaller`
 2. Start the installer for your platform.
