@@ -1,4 +1,4 @@
-# Release notes - v1.6.28
+# Release notes - v1.6.29
 
 Date: 2026-11-30
 

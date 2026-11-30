@@ -6,7 +6,7 @@ The format is based on *Keep a Changelog*, and this project follows *Semantic Ve
 
 ## [Unreleased]
 
-## [1.6.28] - 2026-11-30
+## [1.6.29] - 2026-11-30
 ### Fixed
 - macOS installer now includes both Intel and Apple Silicon architectures.
 

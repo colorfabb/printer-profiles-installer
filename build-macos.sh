@@ -12,7 +12,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 PYTHON_EXECUTABLE="$(python -c 'import sys; print(sys.executable)')"
-{ lipo -verify_arch x86_64 "$PYTHON_EXECUTABLE" && lipo -verify_arch arm64 "$PYTHON_EXECUTABLE"; } || {
+lipo "$PYTHON_EXECUTABLE" -verify_arch x86_64 arm64 || {
   echo "ERROR: A universal2 Python is required. Install a macOS universal2 Python from python.org and recreate .venv." >&2
   exit 1
 }
@@ -32,8 +32,7 @@ fi
 
 echo "Built: ${APP_PATH}"
 APP_VERSION="$(python ./_version_probe.py)"
-lipo -verify_arch x86_64 "${APP_PATH}/Contents/MacOS/colorFabbInstaller_v${APP_VERSION}"
-lipo -verify_arch arm64 "${APP_PATH}/Contents/MacOS/colorFabbInstaller_v${APP_VERSION}"
+lipo "${APP_PATH}/Contents/MacOS/colorFabbInstaller_v${APP_VERSION}" -verify_arch x86_64 arm64
 
 echo "\nTo create a DMG:" 
 cat <<'EOF'
