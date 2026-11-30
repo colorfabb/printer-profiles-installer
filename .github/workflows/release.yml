@@ -154,9 +154,11 @@ jobs:
           ln -sf /Applications "$STAGING/Applications"
 
           DMG_PATH="dist/${APP_NAME}.dmg"
+          IMAGE_SIZE_KB="$(( $(du -sk "$STAGING" | awk '{print $1}') * 2 + 262144 ))"
           hdiutil create \
             -volname "colorFabb Filament Installer" \
             -srcfolder "$STAGING" \
+            -size "${IMAGE_SIZE_KB}k" \
             -ov -format UDZO \
             "$DMG_PATH"
 
